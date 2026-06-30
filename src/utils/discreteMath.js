@@ -1,66 +1,94 @@
-// 1. Rumus Kombinatorika: Faktorial & Kombinasi C(n, r)
+// 1. Fungsi Faktorial Berbasis BigInt (Untuk Komputasi Kombinatorika)
 export function factorial(n) {
-  if (n <= 1) return 1;
-  let result = 1;
-  for (let i = 2; i <= n; i++) result *= i;
+  if (n <= 1) return 1n;
+  let result = 1n;
+  for (let i = 2; i <= n; i++) {
+    result *= BigInt(i);
+  }
   return result;
 }
 
+// 2. Kombinasi Tradisional C(n, r) (Untuk Pasangan Internal Kelompok)
 export function combination(n, r) {
-  if (n < r) return 0;
-  return factorial(n) / (factorial(r) * factorial(n - r));
+  if (n < r || r < 0) return 0;
+  const num = factorial(n);
+  const den = factorial(r) * factorial(n - r);
+  return Number(num / den);
 }
 
-// 2. Daftar Semua Alternatif Kelompok Belajar
+// 3. Kombinasi Multinomial (Untuk Kemungkinan Formasi Global Anggota Kelas)
+export function calculateMultinomialCombinations(totalStudents, membersPerGroup) {
+  if (totalStudents <= 0 || membersPerGroup <= 0) return 0;
+  const numGroups = Math.floor(totalStudents / membersPerGroup);
+  if (numGroups === 0) return 1;
+
+  const numerator = factorial(totalStudents);
+  const groupSizeFactorialPower = factorial(membersPerGroup) ** BigInt(numGroups);
+  const groupPermutationFactorial = factorial(numGroups);
+
+  const denominator = groupSizeFactorialPower * groupPermutationFactorial;
+  return Number(numerator / denominator);
+}
+
+// 4. DAFTAR KELOMPOK SIMETRIS (MENGGUNAKAN ISTILAH KELOMPOK)
 export const ALTERNATIVE_GROUPS = [
-  { id: 1, name: "Kelompok Advanced Machine Learning", domain: "AI / Data Science", level: "Advanced" },
-  { id: 2, name: "Kelompok Dasar Python & Statistik", domain: "AI / Data Science", level: "Basic" },
-  { id: 3, name: "Kelompok Fullstack React & Node.js", domain: "Web Development", level: "Advanced" },
-  { id: 4, name: "Kelompok Frontend Dasar (HTML/CSS)", domain: "Web Development", level: "Basic" },
-  { id: 5, name: "Kelompok Product Design & Research", domain: "UI/UX & Design", level: "General" }
+  // 1. Bidang AI
+  { id: 1, name: "Kelompok 1: AI & Deep Learning", domain: "Artificial Intelligence", level: "Advanced" },
+  { id: 2, name: "Kelompok 2: Dasar Python & AI", domain: "Artificial Intelligence", level: "Basic" },
+  
+  // 2. Bidang Web Dev
+  { id: 3, name: "Kelompok 3: Fullstack Web Architecture", domain: "Web Development", level: "Advanced" },
+  { id: 4, name: "Kelompok 4: Frontend Dasar (HTML/CSS)", domain: "Web Development", level: "Basic" },
+  
+  // 3. Bidang Cyber Security
+  { id: 5, name: "Kelompok 5: Cyber Security & Pen-Testing", domain: "Cyber Security", level: "Advanced" },
+  { id: 6, name: "Kelompok 6: Fundamental Network Security", domain: "Cyber Security", level: "Basic" },
+  
+  // 4. Bidang Mobile Dev
+  { id: 7, name: "Kelompok 7: Mobile App Development (Flutter)", domain: "Mobile Apps", level: "Advanced" },
+  { id: 8, name: "Kelompok 8: Android Core & OOP", domain: "Mobile Apps", level: "Basic" },
+  
+  // 5. Bidang UI/UX & Product
+  { id: 9, name: "Kelompok 9: UI/UX Expert & Research", domain: "UI/UX & Product", level: "Advanced" },
+  { id: 10, name: "Kelompok 10: Pengantar Desain Grafis", domain: "UI/UX & Product", level: "Basic" }
 ];
 
-// 3. Fungsi Perhitungan Skor Alternatif & Logika Rekomendasi
+// 5. ALGORITMA SCORING MUTLAK BERDASARKAN KKM PCR (60)
 export function calculateScoresAndRecommendation(interest, grade, threshold) {
-  // Aturan Logika Pembobotan (Nilai Maksimal 100)
   const groupScores = ALTERNATIVE_GROUPS.map(group => {
-    // Bobot Kesesuaian Minat & Preferensi Bidang (Maksimal 60 Poin)
-    let interestScore = group.domain === interest ? 60 : 15; 
+    
+    const isDomainMatch = group.domain === interest;
+    const isLevelMatch = (grade >= threshold && group.level === "Advanced") || 
+                         (grade < threshold && group.level === "Basic");
 
-    // Bobot Nilai Kompetensi Berdasarkan Kriteria Batas/Threshold (Maksimal 40 Poin)
-    let competencyScore = 0; 
-    if (group.level === "Advanced") {
-      competencyScore = grade >= threshold ? 40 : Math.round((grade / threshold) * 20);
-    } else if (group.level === "Basic") {
-      competencyScore = grade < threshold ? 40 : Math.round((100 - grade) * 0.4);
+    let score = 0;
+    if (isDomainMatch && isLevelMatch) {
+      score = 100;
+    } else if (isDomainMatch && !isLevelMatch) {
+      score = 40;
     } else {
-      competencyScore = 35; // Nilai default konstan untuk kelompok umum (UI/UX)
+      score = 10;
     }
 
-    const totalScore = interestScore + competencyScore;
-    return { ...group, score: totalScore };
+    return { ...group, score: score };
   });
 
-  // Mengurutkan dan mencari skor Alternatif Tertinggi
   const sortedScores = [...groupScores].sort((a, b) => b.score - a.score);
   const highestAlternative = sortedScores[0];
 
-  // Menyusun langkah runutan logika untuk Pohon Keputusan (Decision Tree Path)
   let path = [
-    "Mulai Evaluasi",
-    `Evaluasi Bidang Minat: ${interest}`,
-    `Evaluasi Nilai: ${grade} terhadap Kriteria Batas: ${threshold}`
+    "Mulai Evaluasi Aturan Akademik PCR",
+    `1. Analisis Minat: Fokus pada Bidang [${interest}]`,
+    `2. Analisis Nilai Prasyarat: Skor Anda ${grade} (Batas KKM Kelulusan: ${threshold})`
   ];
 
-  if (highestAlternative.level === "Advanced") {
-    path.push(`Kondisi Terpenuhi: Nilai >= ${threshold}`);
-  } else if (highestAlternative.level === "Basic") {
-    path.push(`Kondisi Terpenuhi: Nilai < ${threshold}`);
+  if (grade >= threshold) {
+    path.push("3. Status Nilai: LOLOS KKM (>= 60) -> Diarahkan ke Kelas [Advanced]");
   } else {
-    path.push("Kondisi Terpenuhi: Kluster Umum/Lintas Kompetensi");
+    path.push("3. Status Nilai: DI BAWAH KKM (< 60) -> Diarahkan ke Kelas [Basic]");
   }
 
-  path.push(`Hasil Rekomendasi: ${highestAlternative.name} (${highestAlternative.score} Poin)`);
+  path.push(`4. Rekomendasi Final: Ditempatkan di ${highestAlternative.name}`);
 
   return {
     allScores: sortedScores,
